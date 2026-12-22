@@ -1,0 +1,265 @@
+docs/adrs/ADR-002-single-polling-worker.md
+  s_af1e02dd0c30cf::t_e5c9230d5cc858 1-3,5-14,17-18,23-43,46
+  s_6b46f6c860156b::t_42bc2373f5b920 4
+  s_92a1786a112c40::t_6b0f66b07f0101 15
+  s_92a1786a112c40::t_893a8ef7672153 45
+  s_35bf1a46995cc0::t_5db5837ecbe101 22
+  s_af1e02dd0c30cf::t_364b2a14a5d261 19-21
+  s_30899ddcf75bc2::t_8b658354f5bd59 16
+  s_35bf1a46995cc0::t_9f83d371bf4ee3 44
+docs/PRD.md
+  s_30899ddcf75bc2::t_2d0759d956ebb7 72
+  s_b3ac21defe28b1::t_bf0347e6ba6867 58
+  s_92a1786a112c40::t_db1ae4aa8b1880 77
+  s_35bf1a46995cc0::t_d8f95bb820d366 129-130
+  s_b3ac21defe28b1::t_1b900dcfc75a5e 104
+  s_6b46f6c860156b::t_d01650e006de70 56
+  s_37c9a5c815a401::t_3a6774971b79d0 61
+  s_35bf1a46995cc0::t_622e9b57a8bca0 117
+  s_35bf1a46995cc0::t_6c6907e32f1592 141
+  s_92a1786a112c40::t_7b1e41456956aa 53
+  s_af1e02dd0c30cf::t_821d61ec35e79d 1,3,6-8,10,12-14,16-21,23-30,32-34,36-39,41-48,62-64,66,69,71,73,75,81,83,85,99,105,110,112-116,118,120-121,123-124,126,133-134
+  s_b3ac21defe28b1::t_3dbcf0f751bd03 49
+  s_92a1786a112c40::t_56a2cc27b46f26 93
+  s_b3ac21defe28b1::t_29b6e971b713a1 5
+  s_6b46f6c860156b::t_f4bd4d42a8e498 4
+  s_af1e02dd0c30cf::t_e70701ed3d0641 9,11,15,31,35,40,51-52,54-55,57,59,65,68,70,74,76,79-80,82,84,86-92,94-98,100-103,106-107,111,122,125,127,131,135-140,142-144
+  s_6b46f6c860156b::t_9f045491befd7d 67
+  s_35bf1a46995cc0::t_8c13d684d47d6c 108-109
+  s_6b46f6c860156b::t_5c42be807477e6 119
+  s_92a1786a112c40::t_0a9d9f10809624 128
+  s_af1e02dd0c30cf::t_2488d327f61578 132
+  s_35bf1a46995cc0::t_726eef96b2dee3 60
+  s_6b46f6c860156b::t_7f207ff7ddea6d 78
+  s_37c9a5c815a401::t_83ca772099e546 22
+  s_35bf1a46995cc0::t_6c61894aeb2c0d 50
+docs/adrs/README.md
+  s_af1e02dd0c30cf::t_f3e8ea0f74f05a 4-6
+README.md
+  s_af1e02dd0c30cf::t_06e423f31a3d8d 1,3,5,7,9,11-12,14,16-21,23,25,27,29-30,33,35-37,39,43-45,60,62,64-70,72-75
+  s_37c9a5c815a401::t_2bd29746ed26bb 48
+  s_35bf1a46995cc0::t_f739469ccaa3a1 58
+  s_37c9a5c815a401::t_bcdd9522c8e997 41
+  s_66de341148623f::t_7f432996fcc2dd 46-47,50,52,54-56
+  s_6b46f6c860156b::t_36daa588b8dc88 71
+docs/RFC.md
+  s_30899ddcf75bc2::t_416e67e60cdeb0 33
+  s_af1e02dd0c30cf::t_7d138068b6b2cd 1,3-6,8-10,12,14,16,18-31,34-36,38,44-48,51,53-55,58-68,71,73,76-77,79,83-87,91,93-99,101-107
+  s_86fe5dae81b81f::t_f09c1c9bc01acb 13
+  s_92a1786a112c40::t_9912dbb0d50a6e 81
+  s_86fe5dae81b81f::t_406b62abed2e67 88-90
+  s_35bf1a46995cc0::t_09a47cdc82a66c 32
+  s_b3ac21defe28b1::t_4a4f86e1e6ff53 11
+  s_6b46f6c860156b::t_aec8198f5d8788 15
+  s_86fe5dae81b81f::t_a3c7153e52b558 39-43
+  s_86fe5dae81b81f::t_129fd0d92f7f95 52
+  s_af1e02dd0c30cf::t_4710844b528a79 69
+  s_b3ac21defe28b1::t_8ee66e23c34191 57
+  s_b3ac21defe28b1::t_a45e67e4d77f19 74-75
+  s_af1e02dd0c30cf::t_e379a69f63024f 37
+  s_92a1786a112c40::t_fe1011f7fb7c0c 56
+  s_6b46f6c860156b::t_79e669e98ad272 7
+  s_35bf1a46995cc0::t_de422a7c630b6b 100
+  s_35bf1a46995cc0::t_f20dd65c969360 70,72
+  s_b3ac21defe28b1::t_c95bfc28959daa 17
+  s_37c9a5c815a401::t_c7134b2c39d15a 50
+  s_b3ac21defe28b1::t_4bc3904a689a5f 80
+  s_af1e02dd0c30cf::t_49d082af59a100 82
+  s_6b46f6c860156b::t_5b6202a9abebd6 92
+  s_6b46f6c860156b::t_cfaef7963e0cba 49
+  s_b3ac21defe28b1::t_abe9556d804e98 78
+docs/adrs/ADR-004-endpoint-hmac-secrets.md
+  s_af1e02dd0c30cf::t_14648052ff40bc 1-3,5-12,14-16,22-42,44
+  s_af1e02dd0c30cf::t_3c1a49240c3420 43
+  s_af1e02dd0c30cf::t_b938017346cf17 17-21
+  s_af1e02dd0c30cf::t_edd6fe8991665b 13
+  s_6b46f6c860156b::t_cbff5fee5a0380 4
+docs/adrs/ADR-005-at-least-once-delivery.md
+  s_af1e02dd0c30cf::t_016634b07b73a0 18
+  s_92a1786a112c40::t_cb825375e5296d 31
+  s_6b46f6c860156b::t_043856e951bcee 1
+  s_6b46f6c860156b::t_9c7ab936f65d10 13
+  s_6b46f6c860156b::t_f4291e728a70e5 17
+  s_af1e02dd0c30cf::t_a598f38fd0c868 40
+  s_6b46f6c860156b::t_acbd3218db7123 4
+  s_af1e02dd0c30cf::t_6d1912d3dc8e45 2-3,5-12,14-16,19-30,32-39
+  s_92a1786a112c40::t_2a0b00ee5b04ac 41
+docs/FDD.md
+  s_af1e02dd0c30cf::t_f7cfd2bc65eac0 418
+  s_af1e02dd0c30cf::t_1e414cafe89504 55
+  s_b3ac21defe28b1::t_c7ab14569ad778 93
+  s_35bf1a46995cc0::t_e999ff85f78659 117
+  s_af1e02dd0c30cf::t_eb225b67679a2f 307
+  s_30899ddcf75bc2::t_374010184fd436 47
+  s_ecf6c857b1b311::t_351f2ebaa0975c 453,456-460
+  s_ecf6c857b1b311::t_bbf01defdeaf26 348
+  s_35bf1a46995cc0::t_50882639f2cd2b 440
+  s_30899ddcf75bc2::t_2ef60e3f20f687 121,124,136,138-142,154
+  s_ecf6c857b1b311::t_cb91a9f3cd976b 96-110
+  s_af1e02dd0c30cf::t_f0b10a80929e03 212-221,224
+  s_af1e02dd0c30cf::t_ad1bd1848952bf 146,177
+  s_af1e02dd0c30cf::t_d08121bc4f1185 317-319
+  s_ecf6c857b1b311::t_68e42f2800a181 60-72
+  s_af1e02dd0c30cf::t_69105e4ba6cdce 368
+  s_6b46f6c860156b::t_e07875aef9e76f 449
+  s_af1e02dd0c30cf::t_418f73044cb510 450
+  s_ecf6c857b1b311::t_3b7fe210379c0a 461
+  s_ecf6c857b1b311::t_6e34869ba8dfb3 474-479,483-498
+  s_92a1786a112c40::t_ad61059b37b53d 399
+  s_ecf6c857b1b311::t_03ace6df9887ec 432-439
+  s_37c9a5c815a401::t_dd9c0303224445 46
+  s_af1e02dd0c30cf::t_0f7ea5d1547636 1,3,6,8,10,12,38-42,48-54,56-59,73-83,86-89,91-92,94-95,111-112,114-116,118-120,122-123,125-135,137,143-145,147-153,155-157,159,172-176,178-185,187-189,191,198-204,206,225-232,234,247-262,264-279,308-316,320-321,323-327,337-339,341-347,349-353,355,357,359-367,369-371,373-388,390-398,400,411-417,419-431,441-448,462-473,480-482
+  s_6b46f6c860156b::t_50315c5420f293 45
+  s_af1e02dd0c30cf::t_b38284de1e9477 113
+  s_af1e02dd0c30cf::t_d2dbde4d6f05d7 451-452
+  s_30899ddcf75bc2::t_8712a9a4258fb0 233,235-246,263
+  s_af1e02dd0c30cf::t_8121d8b89c5353 280-306
+  s_af1e02dd0c30cf::t_14f980bd28680e 354
+  s_b3ac21defe28b1::t_24aab57f37283e 389
+  s_30899ddcf75bc2::t_dd1eb7364ce768 158,160-171,186
+  s_6b46f6c860156b::t_51909a44f8a5e6 4
+  s_b3ac21defe28b1::t_e988e3bbde1600 43
+  s_30899ddcf75bc2::t_ab3c8f5c5bb7e7 190,192-197,205,207-211,222-223
+  s_ecf6c857b1b311::t_60c96e8ad924a5 84-85
+  s_30899ddcf75bc2::t_572e228097a302 372
+  s_af1e02dd0c30cf::t_f14cffca45a5d1 340
+  s_ecf6c857b1b311::t_a91524040ae5d0 9,11,13-37
+  s_ecf6c857b1b311::t_e04f2fb2dc65bc 401-410
+  s_35bf1a46995cc0::t_4a8f542ec0e280 454-455
+  s_af1e02dd0c30cf::t_74dc04b57fec62 44
+  s_b3ac21defe28b1::t_237b81103ba3fe 5,7
+  s_ecf6c857b1b311::t_fa680840eabb9d 322
+  s_92a1786a112c40::t_abc6407796f70d 90
+  s_af1e02dd0c30cf::t_f7dfd61405db4d 328-336
+  s_30899ddcf75bc2::t_2c1efb7a1bf34c 356,358
+docs/TRACKER.md
+  s_37c9a5c815a401::t_4e78045352cc43 18-49,51-59,62
+  s_b5de04b732cd5e::t_ff4b41691e4db8 11
+  s_66de341148623f::t_e947793c63a18f 50
+  s_66de341148623f::t_775e370dfa81b5 60
+  s_66de341148623f::t_781fc2e15fcb80 9
+  s_af1e02dd0c30cf::t_551311cb3f89b1 1,13-17,63-71,81,88
+  s_af1e02dd0c30cf::t_066411c4785f93 4-6,77-80,82,84-87
+  s_66de341148623f::t_e845a3bbdfe793 61
+  s_66de341148623f::t_f258ec3c5bc8ff 72-76
+  s_92a1786a112c40::t_ebaf27cf3c7162 83
+  s_66de341148623f::t_bb014eb622b769 8
+  s_66de341148623f::t_ba83a3c35c71e2 10
+  s_66de341148623f::t_55f900a7a89e15 3,7,12
+docs/adrs/ADR-001-mysql-transactional-outbox.md
+  s_af1e02dd0c30cf::t_1c63a9d75ee495 1-3,5-18,23-44,46
+  s_35bf1a46995cc0::t_4e2f4157872ca0 22
+  s_af1e02dd0c30cf::t_7e6f5d1599dc11 19-21
+  s_35bf1a46995cc0::t_8b4e0afd745a3b 45
+  s_6b46f6c860156b::t_423b9341961bd9 4
+docs/adrs/ADR-003-retry-schedule-and-dead-letter-queue.md
+  s_6b46f6c860156b::t_5c187f7173f26f 4
+  s_af1e02dd0c30cf::t_10ca88e7186e91 13
+  s_b3ac21defe28b1::t_1d856324629962 15-16
+  s_af1e02dd0c30cf::t_f412aec6396fe8 45
+  s_af1e02dd0c30cf::t_9b0648fd5f05c5 1-3,5-12,14,17-44,46
+docs/adrs/ADR-006-order-status-event-payload.md
+  s_af1e02dd0c30cf::t_6ca25f72cfacf8 42-43
+  s_af1e02dd0c30cf::t_45633caa278dcd 26
+  s_37c9a5c815a401::t_8bea9f8e89f3bc 13
+  s_37c9a5c815a401::t_c3c4c31a9b2d39 18
+  s_6b46f6c860156b::t_e1a653805bd488 4
+  s_35bf1a46995cc0::t_ed033358045cd2 17
+  s_af1e02dd0c30cf::t_31c47b533cab3d 1-3,5-12,14-16,19-25,27-41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9b268bd588e0425b496e172c6904ed0ff508e50d",
+  "prompts": {},
+  "sessions": {
+    "s_30899ddcf75bc2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "99e6c76c-73a2-436f-a2c7-248b751f4d5c",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "Elton Nascimento <elton.nascimento@ifood.com.br>"
+    },
+    "s_35bf1a46995cc0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c0e9b658-0959-45b8-a31a-fc13e09a09d0",
+        "model": "unknown"
+      },
+      "human_author": "Elton Nascimento <elton.nascimento@ifood.com.br>"
+    },
+    "s_37c9a5c815a401": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bec7bf4e-e559-4904-9d15-891880c00990",
+        "model": "unknown"
+      },
+      "human_author": "Elton Nascimento <elton.nascimento@ifood.com.br>"
+    },
+    "s_66de341148623f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6432a163-2a47-41cc-b37d-2565ecfb85cf",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "Elton Nascimento <elton.nascimento@ifood.com.br>"
+    },
+    "s_6b46f6c860156b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9a64dedd-559d-4f70-9f28-322c73d99aa0",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "Elton Nascimento <elton.nascimento@ifood.com.br>"
+    },
+    "s_86fe5dae81b81f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "21919aa5-40c7-41e4-802f-bad5f33ad769",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "Elton Nascimento <elton.nascimento@ifood.com.br>"
+    },
+    "s_92a1786a112c40": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "24cda797-597c-47ab-af49-325c653133c0",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "Elton Nascimento <elton.nascimento@ifood.com.br>"
+    },
+    "s_af1e02dd0c30cf": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "25eacb42-01ce-4d94-a8e8-949b6db1ad0f",
+        "model": "unknown"
+      },
+      "human_author": "Elton Nascimento <elton.nascimento@ifood.com.br>"
+    },
+    "s_b3ac21defe28b1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9c274a7a-9222-4e24-b0f4-24d24bf85f6b",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "Elton Nascimento <elton.nascimento@ifood.com.br>"
+    },
+    "s_b5de04b732cd5e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5b4633cd-a9e8-486e-a760-fad9c89351da",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "Elton Nascimento <elton.nascimento@ifood.com.br>"
+    },
+    "s_ecf6c857b1b311": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "77a36522-0bc0-45b4-aea4-8e63533925cd",
+        "model": "unknown"
+      },
+      "human_author": "Elton Nascimento <elton.nascimento@ifood.com.br>"
+    }
+  }
+}
