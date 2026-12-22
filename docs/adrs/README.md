@@ -1,5 +1,6 @@
 # Architectural Decision Records
 
 Este diretório armazena os ADRs (Architectural Decision Records) do projeto.
-Cada decisão arquitetural relevante deve ser registrada aqui em arquivos individuais,
-nomeados sequencialmente (por exemplo `0001-titulo-da-decisao.md`).
+Cada decisão arquitetural relevante deve ser registrada aqui em arquivo individual,
+nomeado sequencialmente no formato `ADR-NNN-titulo-em-kebab-case.md` (por exemplo,
+`ADR-001-outbox-transacional-no-mysql.md`).
