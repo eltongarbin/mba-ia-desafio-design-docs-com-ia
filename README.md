@@ -38,14 +38,15 @@ Revise PRD, RFC, FDD, ADRs e Tracker contra a transcrição e o código existent
 
 ## Iterações e ajustes
 
-Foram realizados **seis ciclos principais** de produção e revisão:
+Foram realizados **sete ciclos principais** de produção e revisão:
 
 1. **Levantamento:** organizar evidências da reunião e do código, separando pontos acordados dos pendentes — por exemplo, manter em aberto a relação entre cinco tentativas totais e cinco intervalos de retry.
 2. **Desenho técnico:** escrever ADRs e documentos de proposta/especificação, deixando explícitos como propostas os contratos HTTP e o wire format que a reunião não fechou.
 3. **Consolidação e rastreabilidade:** completar PRD e Tracker e conferir os requisitos contra suas fontes.
 4. **Revisão crítica:** reorganizar o Tracker em uma tabela única com as seis colunas exigidas; explicitar a expectativa de processamento das pendências mais antigas no fluxo normal, a possibilidade de reordenação por retry e a semântica de ordenação do replay ainda pendente; acrescentar T-43 para rastrear o reuso dos padrões existentes e a convenção `WEBHOOK_*`; completar quatro pares ilustrativos de request/response no FDD; ajustar referências e âncoras cruzadas.
-5. **Fidelidade, cobertura e gates de lançamento:** corrigir as descrições da discussão sobre triggers e da comparação de payload; esclarecer que a contagem mede linhas do Tracker, não cobertura frase a frase; tornar a autorização por `customer_id` e a revisão pré-deploy de segurança condições para exposição/lançamento.
+5. **Fidelidade, cobertura e gates de lançamento:** corrigir as descrições da discussão sobre triggers e da comparação de payload; registrar que a proporção 45/54 descreve linhas de evidência, não cobertura de afirmações, e que a estimativa histórica 59/81 não pode ser reproduzida sem inventário; tornar a autorização por `customer_id` e a revisão pré-deploy de segurança condições para exposição/lançamento.
 6. **Auditoria dos critérios de aceite:** alinhar o path apresentado no PRD e no FDD ao prefixo de API `/api/v1` já rastreado em C-08; esclarecer no Tracker que a transcrição registra o path relativo; e adicionar um link direto para a transcrição nas orientações do Tracker.
+7. **Conciliação com a reunião:** registrar no FDD o filtro de status aplicado na inserção da outbox e as decisões sobre histórico e replay; completar localizadores existentes do Tracker sem aumentar a contagem de cobertura; manter explícitos os pontos sem denominador verificável e as decisões que continuam abertas.
 
 ### Saídas iniciais da IA que corrigi
 

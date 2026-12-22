@@ -6,7 +6,7 @@
 
 ## 1. Resumo do produto
 
-O OMS deve notificar sistemas consumidores quando o status de um pedido mudar. A mudança do pedido deve continuar independente da disponibilidade do destino: o OMS registra o evento atomicamente no MySQL e um worker separado faz a entrega assíncrona. Consumidores recebem um snapshot compacto, validam uma assinatura HMAC e deduplicam reentregas por `X-Event-Id`.
+O OMS deve notificar sistemas consumidores quando o status de um pedido mudar e houver ao menos uma configuração inscrita no status de destino. A mudança do pedido deve continuar independente da disponibilidade do destino: quando houver correspondência, o OMS registra o evento atomicamente no MySQL e um worker separado faz a entrega assíncrona; sem correspondência, não insere evento de webhook. Consumidores recebem um snapshot compacto, validam uma assinatura HMAC e deduplicam reentregas por `X-Event-Id`.
 
 A proposta cobre configuração do endpoint, entrega, retries, histórico e tratamento manual de falhas. Contratos de API, wire format e aspectos operacionais ainda sujeitos a revisão estão detalhados no [RFC](RFC.md) e no [FDD](FDD.md).
 
@@ -30,13 +30,13 @@ Consumidores integrados ao OMS precisam reagir às mudanças de estado dos pedid
 - **Entrega:** notificação deve chegar ao destino em **menos de 10 segundos** após a mudança de status.
 - **Polling inicial:** um worker consulta a outbox a cada **2 segundos**.
 - **Limite de payload:** no máximo **64 KB**; excedente é rejeitado, não truncado.
-- **Histórico:** consulta retorna as **100 entregas mais recentes** por configuração.
+- **Histórico:** consulta das **100 entregas mais recentes**, com escopo pendente de definição. “Por configuração” é o escopo proposto neste PRD, não uma decisão da reunião.
 
 A reunião não definiu se `<10s` é um máximo por evento ou uma métrica agregada (p95/p99), nem janela, carga ou condições do destino. Portanto, não registrar percentil como requisito fechado; definir a métrica e cenário de aceite antes do lançamento. A disponibilidade e o timeout do destino também afetam o tempo observado.
 
 ### Resultados esperados
 
-- Transição de status e criação de evento não divergem por commit/rollback.
+- Quando houver configuração inscrita no status de destino, transição de status e criação do evento na outbox não divergem por commit/rollback; sem correspondência, não se cria evento de webhook.
 - Falha temporária do destino não remove o evento; a entrega é repetida segundo a política acordada.
 - Cliente consegue validar autenticidade do evento e deduplicar retries.
 
@@ -47,9 +47,9 @@ Os itens abaixo consolidam necessidades e decisões rastreáveis. Contratos de i
 | ID | Requisito | Prioridade | Evidência |
 |---|---|---|---|
 | FR-01 | A reunião registrou que qualquer papel autenticado poderia operar configurações por ora; isso não define nem autoriza acesso entre clientes. Proposta de segurança para aprovação: derivar o escopo de cliente no servidor a partir da identidade autenticada e verificar acesso em cada operação; um `customer_id` enviado pelo cliente não é prova de autorização. Não expor configurações enquanto a associação/autorização por `customer_id` não estiver definida, implementada e testada com acesso permitido e isolamento negativo entre clientes. | Must / gate de exposição | [T-02](TRACKER.md#t-02), [T-12](TRACKER.md#t-12), [T-24](TRACKER.md#t-24), [T-34](TRACKER.md#t-34) |
-| FR-02 | CRUD de configurações permite criar, consultar, atualizar e remover destinos e filtros de eventos/status, após satisfazer o gate de autorização do FR-01. | Must | [T-02](TRACKER.md#t-02), [T-24](TRACKER.md#t-24), [T-34](TRACKER.md#t-34) |
+| FR-02 | CRUD de configurações permite criar, consultar, atualizar e remover destinos e selecionar os status de destino que cada webhook receberá, após satisfazer o gate de autorização do FR-01. O campo/contrato HTTP ainda é proposta do FDD. | Must | [T-02](TRACKER.md#t-02), [T-24](TRACKER.md#t-24), [T-34](TRACKER.md#t-34) |
 | FR-03 | A plataforma gera secret exclusivo por endpoint e o retorna na criação. Cliente pode solicitar uma nova secret pela API; a antiga continua válida por 24 horas. O contrato exato de rotação está pendente. | Must | [T-02](TRACKER.md#t-02), [T-28](TRACKER.md#t-28), [T-29](TRACKER.md#t-29) |
-| FR-04 | Uma alteração de status registra um snapshot do evento na outbox MySQL dentro da mesma transação da alteração. | Must | [T-03](TRACKER.md#t-03), [T-09](TRACKER.md#t-09) |
+| FR-04 | Quando houver ao menos uma configuração inscrita no status de destino, registrar o snapshot correspondente na outbox MySQL dentro da mesma transação da alteração. Se nenhuma configuração do cliente estiver inscrita, não inserir evento de webhook; a cardinalidade do fan-out quando houver correspondências segue em aberto. | Must | [T-03](TRACKER.md#t-03), [T-09](TRACKER.md#t-09), [T-33](TRACKER.md#t-33) |
 | FR-05 | Um único worker separado da API, usando stack e banco existentes, consulta eventos mais antigos em lote pequeno a cada 2 segundos. A reunião registra expectativa implícita de ordenação por `order_id` no fluxo normal, mas não ordenação global; `created_at` é o critério operacional proposto para priorizar pendências antigas. Essa expectativa não define a ordem final após retries: como possibilidade técnica não discutida na reunião, evento posterior pode ser entregue enquanto o anterior aguarda retry. A ordenação do replay também não foi definida. O tamanho exato do lote e o locking/reserva precisam de definição. | Must | [T-04](TRACKER.md#t-04), [T-14](TRACKER.md#t-14), [T-15](TRACKER.md#t-15), [T-22](TRACKER.md#t-22), [T-32](TRACKER.md#t-32), [T-35](TRACKER.md#t-35), [T-40](TRACKER.md#t-40), [A-01](TRACKER.md#a-01) |
 | FR-06 | A entrega usa HTTPS e timeout outbound de 10 segundos; payload acima de 64 KB é rejeitado, sem truncamento. | Must | [T-11](TRACKER.md#t-11) |
 | FR-07 | Cada evento é assinado com HMAC-SHA256 e secret próprio do endpoint; secret anterior continua aceito por 24 horas na rotação. | Must | [T-06](TRACKER.md#t-06), [T-28](TRACKER.md#t-28), [T-29](TRACKER.md#t-29) |
@@ -57,7 +57,7 @@ Os itens abaixo consolidam necessidades e decisões rastreáveis. Contratos de i
 | FR-09 | O evento contém identificador, tipo, timestamp ISO 8601 e os campos básicos discutidos para o pedido (`order_id`, `order_number`, `customer_id`, `from_status`, `to_status`, `total_cents`), como snapshot no momento da inserção; não inclui `items`. Os nomes/aninhamento finais ainda precisam de aprovação. | Must | [T-09](TRACKER.md#t-09), [T-19](TRACKER.md#t-19), [T-42](TRACKER.md#t-42) |
 | FR-10 | Usar os cinco intervalos informados (`1m / 5m / 30m / 2h / 12h`) e encaminhar falha esgotada a uma tabela DLQ separada. A reunião também registra cinco tentativas totais. Proposta para aprovação, não decisão: considerar os cinco intervalos como cinco retries após a tentativa inicial, totalizando seis envios e encaminhando à DLQ após a falha do sexto; isso diverge do registro de cinco tentativas totais e precisa de aprovação explícita antes da implementação. | Must / pendente de aprovação | [T-07](TRACKER.md#t-07), [T-17](TRACKER.md#t-17), [T-23](TRACKER.md#t-23) |
 | FR-11 | Um ADMIN pode solicitar replay manual de item na DLQ; a ação e sua autoria são auditadas. | Must | [T-08](TRACKER.md#t-08), [T-12](TRACKER.md#t-12) |
-| FR-12 | A API deve permitir consultar até as 100 entregas mais recentes da configuração, incluindo outcome, payload, resposta e tempo de resposta, somente após satisfazer o gate de autorização por `customer_id` do FR-01; não expor histórico antes disso. | Must / gate de exposição | [T-10](TRACKER.md#t-10), [T-24](TRACKER.md#t-24), [T-34](TRACKER.md#t-34) |
+| FR-12 | A API deve permitir consultar até as 100 entregas mais recentes, incluindo outcome, payload, resposta e tempo de resposta, somente após satisfazer o gate de autorização por `customer_id` do FR-01; não expor histórico antes disso. O escopo do limite (por configuração ou cliente) não foi fechado na reunião; “por configuração” é uma proposta deste PRD sujeita a aprovação. | Must / gate de exposição | [T-10](TRACKER.md#t-10), [T-24](TRACKER.md#t-24), [T-34](TRACKER.md#t-34) |
 | FR-13 | Consumidor que precisar de detalhes completos do pedido busca a API `GET /api/v1/orders/:id` (prefixo existente; a transcrição registra `/orders/:id` sem prefixo), em vez de receber `items` no webhook. | Must | [T-19](TRACKER.md#t-19) |
 
 ## 6. Requisitos não funcionais e restrições
@@ -95,7 +95,7 @@ Configuração via API, persistência transacional, entrega assíncrona, assinat
 
 ## 9. Critérios de aceite
 
-1. Uma transição de status confirmada tem evento de outbox correspondente; rollback remove ambas as escritas.
+1. Se houver configuração inscrita no status de destino, uma transição confirmada e seu evento de outbox são persistidos atomicamente; rollback remove ambas as escritas. Se não houver configuração inscrita, nenhum evento de webhook é inserido.
 2. O fluxo da API de pedido não espera chamada HTTP ao destino.
 3. A entrega usa HTTPS, timeout de 10 segundos e começa pela cadência de polling de 2 segundos.
 4. Secret é único por endpoint, gerado pela plataforma e retornado na criação; secret anterior é aceito por 24 horas quando houver rotação solicitada pelo cliente.

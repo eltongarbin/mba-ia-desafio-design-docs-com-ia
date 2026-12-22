@@ -4,7 +4,7 @@
 - **Data do registro:** 2026-12-22 (revisão documental; a data da reunião não consta na transcrição)
 - **Base:** decisões da reunião e referências registradas sobre padrões do código; estas referências não foram revalidadas nesta rodada
 
-> **Convenção de leitura:** “Decisão” significa que o item foi acordado na reunião. Rotas, nomes de campos, exemplos de payload, códigos de resposta e assinatura descritos como “proposta” não foram fechados e precisam de aprovação. Evidências e localizadores estão no [TRACKER](TRACKER.md). Os caminhos e linhas de código abaixo são referências preexistentes, não uma verificação do código realizada nesta revisão.
+> **Convenção de leitura:** “Decisão” significa que o item foi acordado na reunião. Os métodos e caminhos relativos decididos para histórico e replay são `GET /webhooks/:id/deliveries` e `POST /admin/webhooks/dead-letter/:id/replay`. O prefixo `/api/v1` não foi citado para essas rotas; prefixo e detalhes do contrato HTTP permanecem pendentes. Outros caminhos, nomes de campos, exemplos de payload, códigos de resposta e assinatura descritos como “proposta” não foram fechados e precisam de aprovação. Evidências e localizadores estão no [TRACKER](TRACKER.md). Os caminhos e linhas de código abaixo são referências preexistentes, não uma verificação do código realizada nesta revisão.
 
 ## 1. Contexto, motivação técnica e escopo
 
@@ -17,7 +17,7 @@ Consumidores do OMS precisam reagir a mudanças de status sem fazer polling cont
 - Persistir de forma atômica a transição do pedido e o snapshot imutável do evento na outbox MySQL.
 - Entregar notificações a destinos HTTPS usando um worker Node separado, inicialmente único, com polling a cada 2 segundos.
 - Usar HMAC-SHA256 por endpoint, retries finitos, DLQ separada e replay manual ADMIN auditável.
-- Disponibilizar contratos de configuração e histórico limitado às 100 entregas mais recentes por endpoint, somente após o gate de autorização por cliente.
+- Disponibilizar configuração por status e histórico das 100 entregas mais recentes. A reunião decidiu o método e caminho relativo `GET /webhooks/:id/deliveries`; se aplicado o prefixo existente `/api/v1`, a rota resultante fica sob `/api/v1/webhooks/:id/deliveries`. O escopo exato do histórico (por configuração ou cliente), a semântica de `:id` e o contrato detalhado precisam de aprovação. Não expor configuração nem histórico antes do gate de autorização por cliente.
 - Trabalhar em direção à meta registrada de entrega em **menos de 10 segundos**, sem tratar essa meta como SLO operacional fechado: o cenário de medição ainda depende de aprovação e cada chamada outbound pode aguardar até 10 segundos.
 
 ### Incluído no primeiro corte
@@ -41,6 +41,9 @@ Essas exclusões refletem o escopo registrado no [PRD](PRD.md#8-escopo-e-fora-de
 - Persistir evento na outbox MySQL atomicamente com a transição de status. ([ADR-001](adrs/ADR-001-mysql-transactional-outbox.md))
 - Usar um worker separado, inicialmente único, na stack existente, com polling a cada 2 segundos. ([ADR-002](adrs/ADR-002-single-polling-worker.md))
 - Usar intervalos `1m / 5m / 30m / 2h / 12h`; a reunião também registra cinco tentativas totais. Proposta para aprovação, não decisão da reunião: interpretar os cinco intervalos como cinco retries após a chamada inicial, totalizando seis envios e encaminhando à DLQ após falha do sexto; isso diverge explicitamente do registro de cinco tentativas totais. A semântica e o prazo até a DLQ precisam de aprovação antes da implementação. Após esgotar a política aprovada, usar tabela DLQ separada e permitir replay manual ADMIN com auditoria. ([ADR-003](adrs/ADR-003-retry-schedule-and-dead-letter-queue.md))
+- Configurações selecionam status de pedido que devem gerar notificações (exemplos citados: `SHIPPED` e `DELIVERED`). Aplicar o filtro no momento da inserção na outbox; se nenhuma configuração do cliente estiver inscrita no status de destino, não inserir evento de webhook. A cardinalidade do fan-out e o efeito de alterações posteriores da configuração sobre itens já enfileirados permanecem em aberto. ([T-02](TRACKER.md#t-02), [T-33](TRACKER.md#t-33))
+- O histórico deve mostrar as 100 entregas mais recentes, com resultado de sucesso/falha, payload, resposta e tempo de resposta. A reunião decidiu o método e caminho relativo `GET /webhooks/:id/deliveries`. O escopo (por configuração ou cliente), a semântica de `:id`, o prefixo `/api/v1`, a retenção e os demais detalhes do contrato permanecem em aberto. ([T-10](TRACKER.md#t-10), [T-38](TRACKER.md#t-38))
+- A reunião decidiu replay manual por `POST /admin/webhooks/dead-letter/:id/replay`, com papel `ADMIN`, auditoria de quem executou e reinserção do item na outbox como `PENDING`. O prefixo `/api/v1` não foi citado; a semântica de `event_id`, a cópia/movimentação do registro original da DLQ e a retenção continuam em aberto. ([T-08](TRACKER.md#t-08), [T-39](TRACKER.md#t-39))
 - Assinar com HMAC-SHA256 e secret exclusivo do endpoint; durante rotação, o secret anterior vale por 24 horas. O secret é gerado pela plataforma e exibido na criação. Cliente solicita rotação pela API; contrato exato pendente. ([ADR-004](adrs/ADR-004-endpoint-hmac-secrets.md))
 - Reentregas com retries finitos podem gerar duplicatas; `X-Event-Id` permanece estável entre tentativas para deduplicação. A reunião chamou o modelo de at-least-once, mas o esgotamento dos retries move o evento à DLQ e não garante sua chegada ao endpoint sem replay manual bem-sucedido. ([ADR-005](adrs/ADR-005-at-least-once-delivery.md), [ADR-003](adrs/ADR-003-retry-schedule-and-dead-letter-queue.md))
 - Snapshot é criado na inserção na outbox; contém identificador/tipo/timestamp e os campos básicos do pedido discutidos, sem `items`. Para detalhes, consumidor consulta `GET /api/v1/orders/:id` (rota sob o prefixo existente `/api/v1`; a transcrição registra `/orders/:id` sem o prefixo). UUID é evidenciado para o identificador do evento, não para ID da configuração. ([ADR-006](adrs/ADR-006-order-status-event-payload.md))
@@ -52,7 +55,7 @@ Este é um modelo funcional, não uma migração de schema aprovada. Nomes e nor
 
 | Entidade lógica | Dados necessários | Estado/origem |
 |---|---|---|
-| Configuração de endpoint | ID (formato a definir; UUID é apenas sugestão), cliente dono, URL HTTPS, filtros de eventos/status, secret atual e dados de rotação | CRUD na API; associação/autorização por cliente pendente |
+| Configuração de endpoint | ID (formato a definir; UUID é apenas sugestão), cliente dono, URL HTTPS, lista de status inscritos (ex.: `SHIPPED`, `DELIVERED`), secret atual e dados de rotação | CRUD na API; associação/autorização por cliente pendente |
 | Evento de outbox | ID de evento, tipo/timestamp, snapshot imutável do pedido, instante de criação e informação suficiente para entrega/retry | Inserido na transação da mudança de status |
 | Entrega/tentativa | Relação com evento e endpoint, resultado, status HTTP/resposta, duração, tentativa e próximo instante de retry | Esquema e granularidade ainda não decididos |
 | Dead letter | Referência ou cópia do evento falho, causa/último resultado e dados de auditoria de replay | Tabela separada escolhida; política de cópia/movimentação e retenção pendentes |
@@ -78,8 +81,9 @@ Não se presume um novo campo obrigatório em `OrderStatusHistory` para registra
 
 1. Validar a requisição de mudança de status e autenticar o usuário segundo os middlewares existentes.
 2. Dentro da transação que já persiste status e `OrderStatusHistory`, obter dados necessários e materializar o snapshot.
-3. Gravar o registro de outbox. Qualquer falha de gravação precisa reverter a transação de status.
-4. Não realizar HTTP ao destino dentro da transação.
+3. Ao decidir a inserção na outbox, aplicar o filtro `to_status` às configurações do cliente. Se nenhuma estiver inscrita nesse status, não inserir evento de webhook; a cardinalidade dos registros quando houver uma ou mais correspondências segue em aberto.
+4. Quando houver correspondência, gravar o(s) registro(s) de outbox junto da transição; qualquer falha de gravação precisa reverter a transação.
+5. Não realizar HTTP ao destino dentro da transação.
 
 **Limite e caso de payload excedente:** recomenda-se medir o corpo JSON final em bytes UTF-8, adotando `64 KiB = 65.536 bytes` como teto, sem truncamento. Se exceder, a recomendação técnica é falhar e reverter a transação inteira, para não confirmar uma transição sem evento correspondente; o retorno ao chamador e o impacto de negócio precisam ser aprovados. O valor binário de 64 KiB e o comportamento de rollback são propostas explícitas, não decisões registradas. O sistema não deve persistir um evento parcialmente serializado.
 
@@ -91,7 +95,7 @@ A ordem exata entre escrita do histórico, snapshot e seleção de endpoints dev
 2. Para cada destino correspondente, enviar o snapshot por HTTPS com timeout de 10 segundos, header `X-Event-Id` e assinatura HMAC.
 3. Persistir código HTTP, resposta limitada/normalizada, duração e resultado da entrega. O que conta como sucesso ainda precisa de decisão; a sugestão deste documento é aceitar respostas 2xx, mas isso é proposta.
 4. Em falha transitória, usar os intervalos `1m / 5m / 30m / 2h / 12h`. A reunião registra cinco tentativas totais, mas não esclarece se a chamada inicial está incluída. Proposta para aprovação, não decisão: aplicar os cinco intervalos como cinco retries após a chamada inicial, totalizando seis envios e encaminhando à DLQ após falha do sexto. Como isso diverge do registro de cinco tentativas totais, reconciliar e aprovar a contagem, o início de cada intervalo e as falhas retryable antes de implementar.
-5. Um administrador pode pedir replay. Registrar identidade, horário e resultado da ação; não atualizar o estado do pedido como efeito do replay.
+5. Usuário com papel `ADMIN` pode pedir replay manual de item na DLQ. Recolocar o item na outbox como `PENDING` e auditar quem executou a ação; replay não altera o estado do pedido. A forma exata de tratar o registro original e o `event_id` permanece em aberto. ([T-08](TRACKER.md#t-08), [T-39](TRACKER.md#t-39))
 
 ### 4.2.1 Classificação de resultados e recuperação (proposta)
 
@@ -106,7 +110,7 @@ A reunião não definiu quais códigos/respostas do destino são sucesso nem qua
 
 Redirecionamentos outbound não devem ser seguidos por padrão como mitigação de SSRF (proposta sujeita à revisão de segurança). Falhas de configuração ou validação detectadas antes da tentativa não devem consumir chamada outbound. A contagem de tentativas e o instante inicial dos intervalos continuam bloqueados pela divergência registrada na seção 2; não codificar a política da tabela sem aprovação.
 
-**Replay (proposta):** validar ADMIN e estado da dead letter; persistir ator, instante, item, motivo opcional e resultado; enfileirar de forma assíncrona; retornar `202` somente após aceitar a solicitação. Bloquear ou serializar replay concorrente do mesmo item, mas a regra exata está pendente. Deve-se decidir se replay reutiliza o `event_id` original (favorece deduplicação) ou cria nova identidade e como representa o histórico de replay. Replay não apaga o registro original da DLQ nem altera o pedido.
+**Replay:** a reunião decidiu o método e caminho relativo `POST /admin/webhooks/dead-letter/:id/replay`, exigir `ADMIN`, auditar quem executou e recolocar o item na outbox como `PENDING`. A proposta de implementação é validar o estado da dead letter, persistir ator, instante, item, motivo opcional e resultado, enfileirar de forma assíncrona e retornar `202` após aceitar a solicitação. O prefixo `/api/v1`, o bloqueio ou serialização de replay concorrente do mesmo item e o status code permanecem pendentes. Não foi decidido se replay reutiliza o `event_id` original ou cria nova identidade, nem se o item original da DLQ é copiado, movido ou retido; também falta definir como representar o histórico do replay. O replay não altera o estado do pedido. ([T-08](TRACKER.md#t-08), [T-39](TRACKER.md#t-39))
 
 ### 4.3 Rotação de secret
 
@@ -114,7 +118,7 @@ A plataforma gera o secret no cadastro e o retorna uma vez na criação. O secre
 
 ## 5. Contratos HTTP propostos para revisão
 
-Os caminhos abaixo são **propostas**, pois a reunião não fechou rotas, formatos de resposta ou status codes. O prefixo de API existente é `/api/v1` (`src/app.ts:26-75`). Todas as rotas de configuração usam autenticação Bearer como padrão. A reunião registrou CRUD por qualquer papel autenticado por ora, mas a regra de autorização entre usuário e `customerId` não está resolvida. Essa permissão não elimina o risco entre clientes: não expor rotas de configuração nem histórico até definir e implementar a associação e testar tanto acesso autorizado quanto isolamento negativo entre clientes. ([T-12](TRACKER.md#t-12), [T-24](TRACKER.md#t-24), [T-34](TRACKER.md#t-34))
+O método e o caminho relativos do histórico (`GET /webhooks/:id/deliveries`) e do replay (`POST /admin/webhooks/dead-letter/:id/replay`) foram decididos na reunião. O prefixo de API existente `/api/v1` (`src/app.ts:26-75`) não foi citado para essas rotas; sua aplicação, os formatos de resposta, status codes e demais detalhes de contrato continuam como propostas. Os demais caminhos abaixo também são propostas. Todas as rotas de configuração usam autenticação Bearer como padrão. A reunião registrou CRUD por qualquer papel autenticado por ora, mas a regra de autorização entre usuário e `customerId` não está resolvida. Essa permissão não elimina o risco entre clientes: não expor rotas de configuração nem histórico até definir e implementar a associação e testar tanto acesso autorizado quanto isolamento negativo entre clientes. ([T-12](TRACKER.md#t-12), [T-24](TRACKER.md#t-24), [T-34](TRACKER.md#t-34))
 
 ### 5.1 Criar configuração
 
@@ -129,7 +133,7 @@ Content-Type: application/json
 ```json
 {
   "url": "https://partner.example.test/orders/events",
-  "event_types": ["order.status_changed"]
+  "statuses": ["SHIPPED", "DELIVERED"]
 }
 ```
 
@@ -145,13 +149,13 @@ Content-Type: application/json
   "data": {
     "id": "<webhook-config-id>",
     "url": "https://partner.example.test/orders/events",
-    "event_types": ["order.status_changed"],
+    "statuses": ["SHIPPED", "DELIVERED"],
     "secret": "<generated-secret>"
   }
 }
 ```
 
-O segredo aparece somente na resposta de criação; comportamento de leitura posterior ainda requer confirmação. `event_types` e o envelope de resposta são exemplos de contrato, não nomes decididos.
+O segredo aparece somente na resposta de criação; comportamento de leitura posterior ainda requer confirmação. Os valores `SHIPPED` e `DELIVERED` são exemplos mencionados na reunião; o nome `statuses`, o formato da lista e o envelope de resposta são exemplos de contrato, não nomes/formato decididos.
 
 ### 5.2 Listar configurações
 
@@ -176,7 +180,7 @@ Content-Type: application/json
     {
       "id": "<webhook-config-id>",
       "url": "https://partner.example.test/orders/events",
-      "event_types": ["order.status_changed"],
+      "statuses": ["SHIPPED", "DELIVERED"],
       "enabled": true
     }
   ]
@@ -198,7 +202,7 @@ Content-Type: application/json
 ```json
 {
   "url": "https://partner.example.test/v2/orders/events",
-  "event_types": ["order.status_changed"]
+  "statuses": ["SHIPPED", "DELIVERED"]
 }
 ```
 
@@ -214,7 +218,7 @@ Content-Type: application/json
   "data": {
     "id": "<webhook-config-id>",
     "url": "https://partner.example.test/v2/orders/events",
-    "event_types": ["order.status_changed"],
+    "statuses": ["SHIPPED", "DELIVERED"],
     "enabled": true
   }
 }
@@ -230,13 +234,15 @@ O corpo de resposta e a atualização do endpoint sem rotação de secret são p
 
 ### 5.5 Consultar histórico de entregas
 
-**Requisição ilustrativa (proposta):**
+**Requisição ilustrativa — método/caminho relativos decididos; prefixo e contrato propostos:**
 
 ```http
-GET /api/v1/customers/{customerId}/webhooks/{webhookId}/deliveries?limit=100 HTTP/1.1
+GET /webhooks/:id/deliveries
 Authorization: Bearer <token>
 Accept: application/json
 ```
+
+O prefixo existente `/api/v1` pode ser aplicado na montagem da rota, mas não foi citado na reunião.
 
 **Resposta ilustrativa (proposta):**
 
@@ -250,9 +256,10 @@ Content-Type: application/json
   "data": [
     {
       "event_id": "<event-id>",
-      "outcome": "delivered",
+      "outcome": "success",
+      "payload": { "event_type": "order.status_changed", "to_status": "SHIPPED" },
       "http_status": 200,
-      "response_body": "<bounded-response>",
+      "response": "<bounded-response>",
       "response_time_ms": 84,
       "attempted_at": "2026-12-21T12:00:00Z"
     }
@@ -260,13 +267,13 @@ Content-Type: application/json
 }
 ```
 
-Limitar a consulta às 100 entregas mais recentes conforme o requisito. O corpo, seus campos e os valores de `outcome` são ilustrativos; conteúdo de resposta precisa de limite e política de privacidade/retenção em revisão.
+A reunião decidiu a rota relativa `GET /webhooks/:id/deliveries` e pediu as 100 entregas mais recentes. Se aplicado o prefixo existente `/api/v1`, o caminho montado fica `/api/v1/webhooks/:id/deliveries`; esse prefixo não foi citado na reunião. O escopo das 100 entregas (por configuração ou cliente), a semântica de `:id`, paginação/ordenação e nomes dos campos precisam de definição. O resultado deve distinguir sucesso e falha, conforme a reunião; os rótulos `success`/`failure` são ilustrativos. O payload e a resposta armazenados exigem limite, minimização e política de privacidade/retenção em revisão. ([T-10](TRACKER.md#t-10), [T-38](TRACKER.md#t-38))
 
 ### 5.6 Reexecutar item da DLQ
 
-**Proposta:** `POST /api/v1/admin/webhooks/dead-letters/{deadLetterId}/replay`
+**Rota — método/caminho relativos decididos; prefixo e contrato propostos:** `POST /admin/webhooks/dead-letter/:id/replay`. Se aplicado o prefixo existente `/api/v1`, o caminho montado fica `/api/v1/admin/webhooks/dead-letter/:id/replay`; esse prefixo não foi citado na reunião.
 
-**Proposta de resposta:** `202 Accepted`, pois o replay será processado pelo worker. A reunião decidiu que replay é administrativo e auditável; caminho, status code e preservação do `event_id` são propostas/questões abertas.
+**Proposta de resposta:** `202 Accepted`, pois o replay será processado pelo worker. A reunião decidiu que o replay é manual, ADMIN-only, auditável com identificação de quem o executou e recoloca o item na outbox como `PENDING`. O status code, a semântica do parâmetro `:id`, a preservação ou geração de `event_id`, e a cópia/movimentação do registro original da DLQ permanecem como proposta ou questões em aberto.
 
 ```json
 {
@@ -319,7 +326,7 @@ X-Timestamp: <timestamp-format-pending>
 X-Webhook-Id: <endpoint-id>
 ```
 
-A reunião sugere `X-Signature`, `X-Timestamp` e `X-Webhook-Id`; a grafia, finalidade e relação desses headers com `X-Event-Id` ainda precisam de aprovação. **Contrato candidato para aprovação, não decisão:** `X-Signature: v1=<hexadecimal minúsculo>`; `X-Timestamp` em Unix epoch seconds; calcular HMAC-SHA256 com o secret do endpoint sobre os bytes UTF-8 de `${timestamp}.${rawBody}`, onde `rawBody` são exatamente os bytes JSON enviados; recalcular timestamp e assinatura a cada tentativa, mantendo `X-Event-Id` estável. O consumidor compara o digest em tempo constante. Ainda precisam de aprovação os nomes/encoding definitivos, tratamento de whitespace/serialização, janela de tolerância temporal anti-replay, encoding do secret e processo para entregar o novo secret ao cliente. Nenhum desses detalhes deve ser tratado como contrato fechado. Falta decidir quais status/respostas do destino contam como sucesso.
+A discussão sugere `X-Timestamp` para proteção contra replay e `X-Webhook-Id` para identificar a configuração do webhook. A grafia final, a relação desses headers com `X-Event-Id` e o wire contract ainda precisam de aprovação; essas finalidades discutidas não fecham a implementação do protocolo. **Contrato candidato para aprovação, não decisão:** `X-Signature: v1=<hexadecimal minúsculo>`; `X-Timestamp` em Unix epoch seconds; calcular HMAC-SHA256 com o secret do endpoint sobre os bytes UTF-8 de `${timestamp}.${rawBody}`, onde `rawBody` são exatamente os bytes JSON enviados; recalcular timestamp e assinatura a cada tentativa, mantendo `X-Event-Id` estável. O consumidor compara o digest em tempo constante. Ainda precisam de aprovação os nomes/encoding definitivos, tratamento de whitespace/serialização, janela de tolerância temporal anti-replay, encoding do secret e processo para entregar o novo secret ao cliente. Nenhum desses detalhes deve ser tratado como contrato fechado. Falta decidir quais status/respostas do destino contam como sucesso.
 
 **Exemplo de envelope ilustrativo:**
 
@@ -378,7 +385,7 @@ Os códigos individuais, mensagens e status HTTP são propostas para revisão; o
 - Aceitar destinos HTTPS somente.
 - Gerar um secret por endpoint, assinar com HMAC-SHA256 e aceitar o anterior por 24 horas na rotação.
 - Limitar o evento a 64 KB e não incluir itens do pedido.
-- Exigir autenticação nas operações de configuração; replay da DLQ requer ADMIN e auditoria.
+- Exigir autenticação nas operações de configuração; replay da DLQ é manual e ADMIN-only, deve ser auditado identificando quem executou e recoloca o item na outbox como `PENDING`.
 
 ### Recomendações sujeitas à revisão
 
@@ -442,23 +449,24 @@ A tabela acima descreve pontos de integração propostos para a feature. Este FD
 ## 10. Critérios de aceite propostos
 
 1. Uma alteração válida de status e seu evento de outbox persistem juntos; rollback de qualquer escrita não deixa só um dos dois.
-2. A API não realiza chamada HTTP ao endpoint como parte da transação do pedido.
-3. Worker único busca pendências em cadência de 2 segundos e tenta entregar somente a URLs HTTPS com timeout de 10 segundos.
-4. A plataforma gera secret próprio para cada endpoint; a resposta de criação entrega o secret e a rotação aceita o anterior por 24 horas.
-5. O corpo está limitado a 64 KB, é rejeitado sem truncamento e não contém `items`.
-6. Cada tentativa/reentrega inclui o mesmo `X-Event-Id` durante a política de retries finitos, que pode gerar duplicatas; eventos esgotados vão à DLQ e só chegam ao endpoint mediante replay manual bem-sucedido. A reunião chamou o modelo de at-least-once, mas não há garantia incondicional de entrega eventual. A implementação fica bloqueada até reconciliar os cinco intervalos e as cinco tentativas totais.
-7. Rotação é solicitada pelo cliente via API, gera secret novo e mantém o anterior válido por 24 horas; o contrato e a apresentação do secret novo são aprovados antes do lançamento.
-8. Replay está restrito a ADMIN, deixa auditoria e respeita a semântica de identidade que for aprovada.
-9. Histórico apresenta no máximo as últimas 100 entregas e não expõe secrets.
-10. Aprovar a definição de medição da meta `<10s>`; para o cenário controlado proposto (destino 2xx em até 1s), verificar p95 commit-da-outbox–primeiro-2xx abaixo de 10s em carga/janela aprovadas e reportar backlog/falhas em separado.
-11. Antes de expor CRUD de configurações ou histórico, a regra de autorização por `customerId` está definida, implementada e coberta por testes de acesso permitido e isolamento entre clientes.
-12. Antes do deploy, cumprir a reserva solicitada de pelo menos dois dias úteis para revisão de segurança, incluindo HMAC e geração de secrets; o compromisso registrado não comprova que a revisão ocorreu. ([T-45](TRACKER.md#t-45))
-13. Antes do lançamento, aprovar critérios de sucesso, classificação de falhas, locking/lease/retomada, retenção, identidade e concorrência do replay. A expectativa implícita de ordenação por `order_id` no fluxo normal não deve ser confundida com garantia estrita da ordem final sob retries/replay ([T-22](TRACKER.md#t-22), [T-35](TRACKER.md#t-35), [A-01](TRACKER.md#a-01)).
-14. Testar transições `PENDING`→`PROCESSING`→`DELIVERED`/retry/`DEAD_LETTER`, reserva concorrente e retomada após queda do worker; provar que o processamento não mantém transação/lock aberto durante HTTP.
-15. Com destino controlado, verificar respostas 2xx e erros transitórios/permanentes conforme classificação finalmente aprovada; exercitar timeout e limite de tamanho sem truncamento. A contagem de tentativas não pode ser aceita até resolver a divergência cinco tentativas totais versus cinco intervalos.
-16. Demonstrar que replay é assíncrono, restrito a ADMIN, idempotente/serializado conforme a política aprovada, não altera o status do pedido e registra auditoria com ator, tempo e resultado.
-17. Verificar validação contra SSRF/redirecionamento conforme política aprovada, não exposição de secret em logs/respostas de leitura e processo seguro de rotação durante as 24 horas de sobreposição.
-18. Validar migração aditiva e compatibilidade com a API existente, procedimento de rollout/rollback e comportamento de eventos pendentes durante desativação/reativação.
+2. Ao inserir na outbox, aplicar o filtro de status de destino às configurações do cliente; quando nenhuma estiver inscrita nesse status, não inserir evento de webhook. A cardinalidade do fan-out deve ser definida antes da implementação e testada conforme a decisão aprovada. ([T-02](TRACKER.md#t-02), [T-33](TRACKER.md#t-33))
+3. A API não realiza chamada HTTP ao endpoint como parte da transação do pedido.
+4. Worker único busca pendências em cadência de 2 segundos e tenta entregar somente a URLs HTTPS com timeout de 10 segundos.
+5. A plataforma gera secret próprio para cada endpoint; a resposta de criação entrega o secret e a rotação aceita o anterior por 24 horas.
+6. O corpo está limitado a 64 KB, é rejeitado sem truncamento e não contém `items`.
+7. Cada tentativa/reentrega inclui o mesmo `X-Event-Id` durante a política de retries finitos, que pode gerar duplicatas; eventos esgotados vão à DLQ e só chegam ao endpoint mediante replay manual bem-sucedido. A reunião chamou o modelo de at-least-once, mas não há garantia incondicional de entrega eventual. A implementação fica bloqueada até reconciliar os cinco intervalos e as cinco tentativas totais.
+8. Rotação é solicitada pelo cliente via API, gera secret novo e mantém o anterior válido por 24 horas; o contrato e a apresentação do secret novo são aprovados antes do lançamento.
+9. Replay manual está restrito a ADMIN, recoloca o item na outbox como `PENDING`, registra auditoria identificando quem executou e respeita a semântica de identidade que for aprovada. ([T-08](TRACKER.md#t-08), [T-39](TRACKER.md#t-39))
+10. Histórico disponibiliza as 100 entregas mais recentes em `GET /webhooks/:id/deliveries`, com resultado distinguindo sucesso/falha, payload, resposta e tempo de resposta, sem expor secrets. A reunião decidiu o método/caminho relativo; escopo (por configuração ou cliente), semântica de `:id`, prefixo `/api/v1`, paginação/ordenação e contrato detalhado devem ser definidos antes do lançamento. ([T-10](TRACKER.md#t-10), [T-38](TRACKER.md#t-38))
+11. Aprovar a definição de medição da meta `<10s>`; para o cenário controlado proposto (destino 2xx em até 1s), verificar p95 commit-da-outbox–primeiro-2xx abaixo de 10s em carga/janela aprovadas e reportar backlog/falhas em separado.
+12. Antes de expor CRUD de configurações ou histórico, a regra de autorização por `customerId` e o escopo autorizado para consulta do histórico estão definidos, implementados e cobertos por testes de acesso permitido e isolamento entre clientes.
+13. Antes do deploy, cumprir a reserva solicitada de pelo menos dois dias úteis para revisão de segurança, incluindo HMAC e geração de secrets; o compromisso registrado não comprova que a revisão ocorreu. ([T-45](TRACKER.md#t-45))
+14. Antes do lançamento, aprovar critérios de sucesso, classificação de falhas, locking/lease/retomada, retenção, escopo e contrato detalhado do histórico (o método/caminho relativo `GET /webhooks/:id/deliveries` foi decidido), além da identidade/concorrência do replay (o método/caminho relativo `POST /admin/webhooks/dead-letter/:id/replay` foi decidido). A aplicação do prefixo `/api/v1` também precisa ser confirmada. A expectativa implícita de ordenação por `order_id` no fluxo normal não deve ser confundida com garantia estrita da ordem final sob retries/replay ([T-22](TRACKER.md#t-22), [T-35](TRACKER.md#t-35), [A-01](TRACKER.md#a-01)).
+15. Testar transições `PENDING`→`PROCESSING`→`DELIVERED`/retry/`DEAD_LETTER`, reserva concorrente e retomada após queda do worker; provar que o processamento não mantém transação/lock aberto durante HTTP.
+16. Com destino controlado, verificar respostas 2xx e erros transitórios/permanentes conforme classificação finalmente aprovada; exercitar timeout e limite de tamanho sem truncamento. A contagem de tentativas não pode ser aceita até resolver a divergência cinco tentativas totais versus cinco intervalos.
+17. Demonstrar que replay é assíncrono, restrito a ADMIN, idempotente/serializado conforme a política aprovada, não altera o status do pedido e registra auditoria com ator, tempo e resultado.
+18. Verificar validação contra SSRF/redirecionamento conforme política aprovada, não exposição de secret em logs/respostas de leitura e processo seguro de rotação durante as 24 horas de sobreposição.
+19. Validar migração aditiva e compatibilidade com a API existente, procedimento de rollout/rollback e comportamento de eventos pendentes durante desativação/reativação.
 
 Estes critérios são alvos de especificação e não indicam que implementação ou testes já ocorreram.
 
@@ -484,8 +492,8 @@ Resolver antes de fechar contratos ou liberar produção:
 
 1. Reconciliar cinco tentativas totais com os cinco intervalos; aprovar número de envios e instante de início de cada intervalo. A proposta de seis envios não é decisão.
 2. Aprovar critérios de sucesso HTTP, classificação de falhas/retry, comportamento de `Retry-After` e momento de entrada na DLQ.
-3. Definir fan-out: evento por transição ou por endpoint; filtros, destinos elegíveis e se alteração/remoção de configuração afeta itens já enfileirados.
-4. Definir e implementar vínculo usuário–`customerId`; teste positivo e negativo de isolamento é bloqueador para CRUD e histórico.
+3. Definir a granularidade do fan-out (evento por transição ou por endpoint), os destinos elegíveis além do filtro de status já decidido e se alterações/remoções de configuração afetam itens já enfileirados.
+4. Definir e implementar vínculo usuário–`customerId` e o escopo de autorização do histórico (por configuração ou cliente); testes positivos e negativos de isolamento são bloqueadores para CRUD e histórico.
 5. Confirmar se a expectativa de ordenação por `order_id` deve virar garantia estrita por pedido/endpoint, inclusive quando há retry e replay.
 6. Aprovar assinatura: headers, canonicalização/bytes, formato e encoding do digest/secret, janela anti-replay, validação e entrega do novo secret.
 7. Definir efeito de snapshot >64 KB na transação de mudança de status, unidade do limite e resposta HTTP/código ao chamador.
